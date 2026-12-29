@@ -3,14 +3,17 @@ import crypto from 'node:crypto';
 // Abaikan spasi tak sengaja dan nilai contoh dari .env.example
 const env = (k) => { const v = (process.env[k] || '').trim(); return v.startsWith('ganti-') ? '' : v; };
 
-export const FLAG1 = () => env('FLAG_1') || 'RKSUDINUS{r0b0ts_txt_1s_n0t_4_s3cur1ty_c0ntr0l}';
-export const FLAG2 = () => env('FLAG_2') || 'RKSUDINUS{upl04d_d1r_0p3n_s0_wh0_1s_w4tch1ng_wh0}';
+function required(k) {
+  const v = env(k);
+  if (!v) throw new Error(`${k} belum diatur`);
+  return v;
+}
+
+export const FLAG1 = () => required('FLAG_1');
+export const FLAG2 = () => required('FLAG_2');
 export const ANGKATAN = ['2023', '2024', '2025', '2026'];
 
-function secret() {
-  if (!env('SESSION_SECRET')) throw new Error('SESSION_SECRET belum diatur');
-  return env('SESSION_SECRET');
-}
+const secret = () => required('SESSION_SECRET');
 
 const mac = (payload) => crypto.createHmac('sha256', secret()).update(payload).digest('base64url');
 
@@ -52,7 +55,7 @@ export const safe = (fn) => async (req, ctx) => {
     return await fn(req, ctx);
   } catch (e) {
     console.error('Function error:', e);
-    const known = /SESSION_SECRET/.test(e?.message) ? e.message : 'cek Function logs';
+    const known = /belum diatur/.test(e?.message) ? e.message : 'cek Function logs';
     return json({ error: 'Server error: ' + known }, 500);
   }
 };
