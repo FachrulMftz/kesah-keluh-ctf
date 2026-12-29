@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin | RKS UDINUS</title>
+<link rel="stylesheet" href="/css/ctf.css">
+</head>
+<body>
+<main class="wrap">
+<section class="panel">
+  <div class="panel-h">REKAP ASPIRASI // ADMIN</div>
+  <form id="f" class="stack" autocomplete="off">
+    <label for="token">ADMIN TOKEN</label>
+    <input id="token" type="text" style="-webkit-text-security:disc" spellcheck="false" autocapitalize="off" required>
+    <button type="submit">TAMPILKAN</button>
+    <button type="button" data-format="xlsx">EKSPOR EXCEL</button>
+    <button type="button" data-format="docx">EKSPOR WORD</button>
+  </form>
+  <div id="msg" class="warn"></div>
+  <div id="list"></div>
+</section>
+</main>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  function call(query) {
+    $('msg').textContent = 'Memuat...';
+    return fetch('/api/admin' + query, { headers: { authorization: 'Bearer ' + $('token').value.trim() } }).then(function (r) {
+      if (r.status === 429) throw new Error('Terlalu banyak percobaan, tunggu 1 menit.');
+      if (!r.ok) return r.json().then(function (d) { throw new Error(d.error); });
+      return r;
+    });
+  }
+  function fail(e) { $('msg').textContent = e.message || 'Gagal memuat.'; }
+
+  $('f').addEventListener('submit', function (e) {
+    e.preventDefault();
+    $('list').textContent = '';
+    call('').then(function (r) { return r.json(); }).then(function (d) {
+      $('msg').textContent = d.items.length + ' data' + (d.warnings.length ? ' (PERINGATAN: ' + d.warnings.join('; ') + ')' : '');
+      d.items.forEach(function (a) {
+        var box = document.createElement('div');
+        box.className = 'term';
+        box.style.whiteSpace = 'pre-wrap';
+        box.style.overflowWrap = 'anywhere';
+        // textContent: isian pengguna tidak pernah dijalankan sebagai HTML
+        box.textContent = a.nama + ' (' + a.angkatan + ') - ' + new Date(a.created_at).toLocaleString('id-ID') +
+          '\n\nKritik/saran:\n' + a.kritik_saran + '\n\nIde:\n' + (a.ide_pengembangan || '-');
+        $('list').appendChild(box);
+      });
+    }).catch(fail);
+  });
+
+  document.querySelectorAll('[data-format]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var fmt = b.getAttribute('data-format');
+      call('?format=' + fmt).then(function (r) { return r.blob(); }).then(function (blob) {
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'aspirasi.' + fmt;
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+        $('msg').textContent = 'Berkas diunduh.';
+      }).catch(fail);
+    });
+  });
+})();
+</script>
+</body>
+</html>

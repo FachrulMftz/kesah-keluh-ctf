@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Form Aspirasi | RKS UDINUS</title>
+<link rel="stylesheet" href="/css/ctf.css">
+</head>
+<body>
+<canvas id="rain" aria-hidden="true"></canvas>
+<div class="scan" aria-hidden="true"></div>
+<div id="watch" class="watch" aria-hidden="true">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3.2"/></svg>
+  <div class="watch-t glitch" data-text="I WATCH YOU">I WATCH YOU</div>
+  <div class="watch-s">setiap ketikan tercatat</div>
+</div>
+<main class="wrap">
+<header class="brand">
+  <img src="/img/logo-udinus.png" alt="Logo UDINUS" class="logo" onerror="this.style.display='none'">
+  <div>
+    <div class="brand-t">Rekayasa Keamanan Siber</div>
+    <div class="brand-s">Universitas Dian Nuswantoro, Kampus Salatiga</div>
+  </div>
+</header>
+
+<section class="panel">
+  <div class="panel-h"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-6-6"/><path d="M12 19h8"/></svg><span>FORM ASPIRASI // TAHAP 1 DARI 2</span></div>
+  <p class="line">&gt; Akses diberikan. Sampaikan keluh kesah perkuliahan dan idemu untuk prodi.</p>
+  <form id="f" class="stack" autocomplete="off">
+    <label for="nama">NAMA</label>
+    <input id="nama" type="text" maxlength="100" required>
+
+    <label for="angkatan">ANGKATAN</label>
+    <select id="angkatan" required>
+      <option value="">-- pilih angkatan --</option>
+      <option>2023</option><option>2024</option><option>2025</option><option>2026</option>
+    </select>
+
+    <label for="kritik">KRITIK DAN SARAN</label>
+    <textarea id="kritik" rows="5" maxlength="3000" required></textarea>
+
+    <label for="ide">IDE PENGEMBANGAN PRODI</label>
+    <textarea id="ide" rows="5" maxlength="3000"></textarea>
+
+    <div id="err" class="err"></div>
+    <button type="submit">LANJUT KE VERIFIKASI</button>
+  </form>
+</section>
+<footer class="foot">RKS UDINUS Salatiga // aspirasi mahasiswa</footer>
+</main>
+<script src="/js/ctf.js"></script>
+<script>
+
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+
+  fetch('/api/session').then(function (r) { return r.json(); }).then(function (s) {
+    if (s.stage < 1) location.replace('/');
+  }).catch(function () {});
+
+  try {
+    var d = JSON.parse(sessionStorage.getItem('rks_draft') || 'null');
+    if (d) { $('nama').value = d.nama; $('angkatan').value = d.angkatan; $('kritik').value = d.kritik_saran; $('ide').value = d.ide_pengembangan || ''; }
+  } catch (e) {}
+
+  // Splash "I WATCH YOU": sekali, saat pertama kali mengetik nama
+  var watch = $('watch'), nama = $('nama');
+  if (sessionStorage.getItem('rks_watch') !== '1') {
+    var trigger = function () {
+      nama.removeEventListener('input', trigger);
+      sessionStorage.setItem('rks_watch', '1');
+      nama.blur();
+      watch.classList.add('on');
+      setTimeout(function () { watch.classList.remove('on'); nama.focus(); }, 3200);
+    };
+    nama.addEventListener('input', trigger);
+  }
+
+  $('f').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var draft = {
+      nama: nama.value.trim(), angkatan: $('angkatan').value,
+      kritik_saran: $('kritik').value.trim(), ide_pengembangan: $('ide').value.trim()
+    };
+    if (draft.nama.length < 3) { $('err').textContent = 'Nama minimal 3 karakter.'; return; }
+    if (draft.kritik_saran.length < 10) { $('err').textContent = 'Kritik dan saran minimal 10 karakter.'; return; }
+    sessionStorage.setItem('rks_draft', JSON.stringify(draft));
+    location.href = '/verifikasi';
+  });
+})();
+</script>
+</body>
+</html>

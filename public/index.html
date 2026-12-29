@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Access Control | RKS UDINUS</title>
+<link rel="stylesheet" href="/css/ctf.css">
+</head>
+<body>
+<canvas id="rain" aria-hidden="true"></canvas>
+<div class="scan" aria-hidden="true"></div>
+
+<main class="wrap">
+<header class="brand">
+  <img src="/img/logo-udinus.png" alt="Logo UDINUS" class="logo" onerror="this.style.display='none'">
+  <div>
+    <div class="brand-t">Rekayasa Keamanan Siber</div>
+    <div class="brand-s">Universitas Dian Nuswantoro, Kampus Salatiga</div>
+  </div>
+</header>
+
+<section class="panel">
+  <div class="panel-h"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="9" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>ACCESS CONTROL</span></div>
+  <p class="line">&gt; Portal aspirasi ini terkunci.</p>
+  <p class="line">&gt; Tunjukkan bahwa kamu layak masuk: temukan flag.</p>
+  <p class="line dim">&gt; Petunjuk: mesin pencari selalu patuh pada satu berkas. Kamu juga sebaiknya membacanya.</p>
+  <!-- crawler punya aturan. aturan itu tertulis. -->
+  <form id="gateForm" class="stack" autocomplete="off">
+    <label for="flag">FLAG</label>
+    <input id="flag" type="text" placeholder="RKSUDINUS{...}" spellcheck="false" autocapitalize="off" autocorrect="off" autofocus>
+    <div id="err" class="err"></div>
+    <button type="submit">AUTHENTICATE</button>
+  </form>
+</section>
+<footer class="foot">RKS UDINUS Salatiga // aspirasi mahasiswa</footer>
+</main>
+<script src="/js/ctf.js"></script>
+<script>
+
+(function () {
+  fetch('/api/session').then(function (r) { return r.json(); }).then(function (s) {
+    if (s.stage >= 1) location.replace('/form');
+  }).catch(function () {});
+
+  document.getElementById('gateForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var err = document.getElementById('err');
+    err.textContent = '';
+    fetch('/api/gate', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ flag: document.getElementById('flag').value })
+    }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, s: r.status, d: d }; }); })
+      .then(function (x) {
+        if (x.ok) location.href = '/form';
+        else err.textContent = x.d.error || ('Gagal (HTTP ' + x.s + ')');
+      }).catch(function () { err.textContent = 'Respons server bukan JSON (cek apakah situs masih Private atau function belum ter-deploy).'; });
+  });
+})();
+</script>
+</body>
+</html>
